@@ -1,248 +1,129 @@
 # Intelligent Gomoku Player
 
-An AI opponent for **Gomoku (Five in a Row)**, built in Python using the **Minimax algorithm**, **Alpha-Beta pruning**, and **heuristic evaluation functions**.
-
-> **Course:** AI310 / CS361 Artificial Intelligence, Fall Semester 2026-2027
-> **Institution:** Capital University (formerly Helwan University), Faculty of Computing & Artificial Intelligence
-> **Project type:** Group project (6 members)
+A complete human-versus-AI **Gomoku (Five-in-a-Row)** desktop game built in Python with Tkinter. The human player controls **Black** (moving first) against a **White** AI agent powered by traditional **Minimax** search, optional **Alpha-Beta Pruning**, tactical move ordering, and two independently selectable heuristic evaluation functions.
 
 ---
 
-## Table of Contents
+## Key Features
 
-1. [Overview](#overview)
-2. [Features](#features)
-3. [Game Rules](#game-rules)
-4. [How the AI Works](#how-the-ai-works)
-5. [Project Structure](#project-structure)
-6. [Installation](#installation)
-7. [Usage](#usage)
-8. [Difficulty Levels](#difficulty-levels)
-9. [Experiments and Results](#experiments-and-results)
-10. [Module Interfaces](#module-interfaces)
-11. [Testing](#testing)
-12. [Team and Responsibilities](#team-and-responsibilities)
-13. [Development Platform](#development-platform)
-14. [References](#references)
-15. [Academic Integrity](#academic-integrity)
+- **Flexible Board Configurations:** Preset board sizes ($9 \times 9$, $11 \times 11$, $13 \times 13$, $15 \times 15$) as well as custom board dimensions ($n \ge 5$).
+- **Dual Rule Variants:**
+  - **Standard Gomoku:** Five or more contiguous stones in a line win.
+  - **Exact Five:** Only a maximal contiguous run of *exactly* five stones wins (overlines of 6+ are rejected).
+- **Selectable Search &amp; Evaluation Engine:**
+  - **Search Algorithms:** Traditional Minimax vs. Minimax with Alpha-Beta Pruning.
+  - **Heuristic Functions:** **Window Patterns** (uncontested 5-cell window scoring) vs. **Open Threats** (maximal contiguous run scoring by length and open ends).
+- **Side-by-Side Configuration Comparison:** Built-in **Compare Options** dialog that evaluates all four `(Algorithm × Heuristic)` combinations on the live board position and reports the chosen move, heuristic score, visited nodes, leaf evaluations, cutoffs, and execution time.
+- **Difficulty Levels &amp; Optimization:**
+  - **Easy:** Depth 1, top 6 candidates
+  - **Medium:** Depth 2, top 9 candidates
+  - **Hard:** Depth 3, top 10 candidates
+  - **Spatial &amp; Tactical Pruning:** Restricts candidate generation to empty cells within Chebyshev radius 2 of occupied stones and orders moves by immediate wins, forced blocks, and combined tactical potential.
+- **Responsive UI &amp; Controls:** Runs AI search on a background worker thread with safe cancellation on restart (`SearchCancelled`), plus turn-aware **Undo**, **Restart**, live status indicators, and win/draw detection.
 
 ---
-
-## Overview
-
-Gomoku is a two-player strategy board game played on a grid (traditionally 15x15). Players alternate placing stones on empty intersections, with Black moving first. The first player to form an unbroken line of five stones horizontally, vertically, or diagonally wins.
-
-This project implements a complete Gomoku game in which a human plays against an intelligent AI. The AI looks ahead through possible move sequences, prunes unpromising branches, and evaluates board positions with a custom heuristic function, while staying fast enough to respond in real time.
-
-## Features
-
-- **Minimax search** with configurable depth
-- **Alpha-Beta pruning** for faster decision making
-- **Heuristic evaluation** covering threats, defensive moves, and strong positions
-- **Move ordering and candidate-move filtering** to reduce the search space
-- **Iterative deepening with time limits** for real-time responses
-- **Adaptive difficulty levels** (Easy, Medium, Hard)
-- **User-selectable board size (n)**
-- **Graphical user interface** for playing against the AI
-- **Rule variants:** free-style (six or more also wins) or exact-five (overlines do not count)
-- **Experiment scripts** to benchmark and compare algorithms
-
-## Game Rules
-
-| Rule | Description |
-|------|-------------|
-| Board | Default 15x15 grid; size `n` is user-selectable |
-| Players | Two players; Black moves first |
-| Turns | Players alternate placing one stone on an empty intersection |
-| Win | First player to make an unbroken row of five stones (horizontal, vertical, or diagonal) |
-| Draw | The board is full and nobody has won |
-| Overline (optional) | In exact-five mode, a line of six or more stones does not count as a win |
-
-## How the AI Works
-
-### 1. Minimax
-Minimax searches the game tree to a fixed depth. The AI (maximiser) picks the move that gives the highest score, assuming the opponent (minimiser) always replies with the move that is worst for the AI.
-
-### 2. Alpha-Beta Pruning
-Alpha-Beta keeps track of the best score already guaranteed for each player (`alpha` and `beta`) and stops exploring a branch as soon as it cannot affect the final decision. It returns the same move as plain Minimax while visiting far fewer nodes.
-
-### 3. Heuristic Evaluation
-Because the game cannot be searched to the end, positions at the depth limit are scored by a heuristic that rewards patterns such as:
-
-- Fives (win) and open fours (forced win)
-- Open and closed threes and twos
-- Blocking the opponent's fours and open threes
-- Central and connected positions
-
-Attack and defense weights are tuned separately, and the pattern scores are the main lever for changing playing strength.
-
-### 4. Optimisations
-- **Candidate moves:** only empty cells near existing stones are considered
-- **Move ordering:** promising moves are searched first so pruning cuts more branches
-- **Iterative deepening:** search depth increases until the time limit is reached
-- **Time limit per move:** guarantees a response in real time
 
 ## Project Structure
 
-```
-gomoku-ai/
-├── README.md
-├── requirements.txt
-├── main.py                  # Entry point
+```text
+AI_Project_Final/
+├── main.py                     # Application entry point
 ├── gomoku/
 │   ├── __init__.py
-│   ├── board.py             # Board representation, move validation, win/draw detection
-│   ├── minimax.py           # Minimax search
-│   ├── alphabeta.py         # Alpha-Beta pruning, move ordering, iterative deepening
-│   ├── heuristics.py        # Evaluation function and pattern scoring
-│   ├── ai_player.py         # AI entry point: get_best_move(board, player, level)
-│   ├── difficulty.py        # Difficulty level configuration
-│   └── ui.py                # Graphical interface
-├── experiments/
-│   ├── benchmark.py         # Minimax vs Alpha-Beta comparison
-│   ├── self_play.py         # AI vs AI win-rate experiments
-│   └── results/             # Generated tables and charts
+│   ├── model.py                # Board representation, Standard/Exact Five rules, candidate generation
+│   ├── evaluation.py           # Window Patterns & Open Threats heuristic evaluators
+│   ├── search.py               # Minimax & Alpha-Beta search engine, move ordering, SearchStats
+│   └── app.py                  # Tkinter GUI, multithreaded search controller, comparison dialog
 ├── tests/
-│   ├── test_board.py
-│   ├── test_search.py
-│   └── test_heuristics.py
+│   ├── test_gomoku.py          # Unit tests for rules, win/draw detection, heuristics, and search
+│   ├── test_app.py             # GUI state, search cancellation, comparison table, and undo tests
+│   └── benchmark.py            # Reproducible benchmark across tactical and midgame positions
 ├── docs/
-│   ├── diagrams/            # UML and flow diagrams
-│   └── report/              # Final report and slides
-└── assets/                  # Screenshots and images
+│   ├── Report.pdf              # Full project documentation, literature review, and results
+│   └── Diagrams/               # UML Class, Use Case, Block Diagrams, Flowcharts, and Plots
+├── tools/
+│   └── build_report.py         # Script to regenerate DOCX/PDF reports from Markdown
+└── README.md
 ```
 
-> Adjust file names to match your actual repository.
+---
 
-## Installation
+## Getting Started
 
-### Requirements
-- Python 3.10 or newer
-- Packages listed in `requirements.txt` (for example `pygame` or `matplotlib`, depending on your final choices)
+### Prerequisites
 
-### Setup
+- **Python 3.10+** (verified on Python 3.12 and 3.14).
+- No third-party runtime packages are required—the application uses only Python's standard library (`tkinter`, `threading`, `time`, `dataclasses`).
 
-```bash
-# Clone the repository
-git clone <repository-url>
-cd gomoku-ai
-
-# (Optional) create a virtual environment
-python -m venv venv
-source venv/bin/activate      # Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-## Usage
-
-### Play the game
+### Running the Game
 
 ```bash
 python main.py
 ```
 
-In the start menu you can:
-1. Choose the **board size** (n)
-2. Choose the **difficulty level**
-3. Choose whether you play **Black (first)** or **White**
-4. Click an empty intersection to place your stone
+### Running Tests &amp; Benchmarks
 
-The game ends when a player makes five in a row or the board is full.
-
-### Run experiments
+Run the automated unit and UI test suite:
 
 ```bash
-# Compare Minimax and Alpha-Beta (nodes visited, time per move)
-python experiments/benchmark.py
-
-# AI vs AI win rates across difficulty levels
-python experiments/self_play.py
+python -m unittest discover -s tests -v
 ```
 
-Results are saved to `experiments/results/`.
-
-## Difficulty Levels
-
-The AI adapts its strength by changing search depth and heuristic quality.
-
-| Level | Search depth | Heuristic | Intended player |
-|-------|--------------|-----------|-----------------|
-| Easy | Shallow (for example 1-2) | Simplified, with some randomness | Beginners |
-| Medium | Moderate (for example 3) | Full patterns | Casual players |
-| Hard | Deep, with iterative deepening | Full patterns, tuned weights | Experienced players |
-
-> Fill in the final values after tuning.
-
-## Experiments and Results
-
-The following experiments are planned for the report:
-
-1. **Minimax vs Alpha-Beta:** nodes visited and time per move at the same depth
-2. **Effect of move ordering:** pruning efficiency with and without ordering
-3. **Difficulty levels:** win rates from AI vs AI matches between levels
-4. **Scalability:** response time for different board sizes (for example 9, 13, 15, 19)
-5. **Heuristic tuning:** effect of attack/defense weights on win rate
-
-| Experiment | Result |
-|------------|--------|
-| Minimax vs Alpha-Beta nodes | _to be added_ |
-| Average time per move (Hard) | _to be added_ |
-| Win rate Hard vs Medium | _to be added_ |
-
-**Dataset:** Gomoku does not need a training dataset. Evaluation data is produced by self-play matches between AI configurations. _(Confirm with the teaching assistant if public game records, such as Gomocup archives, are also required.)_
-
-## Module Interfaces
-
-Agreed interfaces so modules can be developed in parallel:
-
-```python
-# Board: 2D list, 0 = empty, 1 = black, 2 = white
-
-# Engine (board.py)
-is_valid_move(board, row, col) -> bool
-make_move(board, row, col, player) -> None
-check_winner(board) -> int          # 0 = none, 1 = black, 2 = white
-get_empty_cells(board) -> list[tuple[int, int]]
-
-# AI (ai_player.py)
-get_best_move(board, player, level) -> tuple[int, int]
-```
-
-## Testing
+Run the paired search and heuristic benchmark:
 
 ```bash
-python -m unittest discover tests
+python tests/benchmark.py
 ```
 
-Each module has its own unit tests covering normal cases and edge cases, such as wins at the board edge, overlines, a full board, and different board sizes.
+---
 
-## Team and Responsibilities
+## Algorithms &amp; Heuristics Overview
 
-| # | Member | Role | Responsibilities |
-|---|--------|------|------------------|
-| 1 | Member 1 | Game Engine | Board representation, move validation, win and draw detection, overline rule, unit tests |
-| 2 | Member 2 | Minimax and Candidate Moves | Core Minimax, depth-limited search, candidate-move generation, AI player class, test cases |
-| 3 | Member 3 | Alpha-Beta and Optimisation | Alpha-Beta pruning, move ordering, time limits, iterative deepening |
-| 4 | Member 4 | Heuristics and Difficulty Levels | Evaluation function, pattern scoring, attack and defense weights, Easy/Medium/Hard levels |
-| 5 | Member 5 | UI and Integration | Board display, move input, size and difficulty menus, game-over screen, integrating all modules |
-| 6 | Member 6 | Experiments and Documentation | Test plan, benchmarks and charts, UML and flow diagrams, slides, final report assembly |
+### 1. Search Engine (`gomoku/search.py`)
 
-Every member also wrote the report section for their own module and summarised one research paper for the literature review.
+- **Traditional Minimax:** Alternates between maximizing (`MAX`) and minimizing (`MIN`) nodes up to a configurable depth limit, adjusting terminal win/loss scores by remaining depth to favor faster wins and delay losses.
+- **Alpha-Beta Pruning:** Tracks lower (`alpha`) and upper (`beta`) bounds and prunes branches whenever $\alpha \ge \beta$, preserving the exact Minimax decision while drastically reducing search tree size.
+- **Tactical Move Ordering:** Prioritizes immediate winning moves (`2 * WIN_SCORE`), mandatory opponent-win blocks (`WIN_SCORE`), and combined offensive/defensive potential before recursion so Alpha-Beta triggers cutoffs earlier.
 
-## Development Platform
+### 2. Heuristic Evaluators (`gomoku/evaluation.py`)
 
-- **Language:** Python 3.10+
-- **GUI:** _Tkinter / Pygame (update to your choice)_
-- **Version control:** Git and GitHub
-- **Testing:** `unittest`
-- **Charts:** Matplotlib
-- **Editor/IDE:** _VS Code / PyCharm (update)_
+- **Window Patterns (`evaluate`):** Scans all valid 5-cell windows across horizontal, vertical, and diagonal axes, scoring uncontested stones (`1` to `5`) and subtracting opponent potential with a `1.12x` defensive multiplier.
+- **Open Threats (`evaluate_open_threats`):** Scans maximal contiguous stone runs once per run and scores them based on length (`1` to `4`) and number of open ends (`0`, `1`, or `2`), subtracting opponent threats with a `1.15x` defensive multiplier.
+
+---
+
+## Benchmark Summary
+
+Evaluated on fixed $9 \times 9$ positions (`tests/benchmark.py`):
 
 
+| Position                    | Configuration                | Move     | Nodes Visited | Leaves | Cutoffs | Time (s) |
+| :--------------------------- | :---------------------------- | :--------: | :-------------: | :------: | :-------: | :--------: |
+| **Immediate Win (Depth 2)** | Minimax / Window Patterns    | `(4, 4)` | 64            | 56     | 0       | 0.176    |
+| **Immediate Win (Depth 2)** | Alpha-Beta / Open Threats    | `(4, 4)` | 15            | 11     | 7       | 0.034    |
+| **Forced Block (Depth 2)**  | Minimax / Window Patterns    | `(4, 4)` | 72            | 64     | 0       | 0.202    |
+| **Forced Block (Depth 2)**  | Alpha-Beta / Open Threats    | `(4, 4)` | 23            | 19     | 6       | 0.035    |
+| **Midgame (Depth 3)**       | Minimax / Window Patterns    | `(3, 3)` | 399           | 343    | 0       | 1.746    |
+| **Midgame (Depth 3)**       | Alpha-Beta / Window Patterns | `(3, 3)` | 75            | 55     | 12      | 0.562    |
+| **Midgame (Depth 3)**       | Minimax / Open Threats       | `(5, 6)` | 399           | 343    | 0       | 0.431    |
+| **Midgame (Depth 3)**       | Alpha-Beta / Open Threats    | `(5, 6)` | 75            | 55     | 12      | 0.139    |
 
 
-## Academic Integrity
+- **Node Reduction:** Alpha-Beta pruning reduced visited nodes in the midgame position by **81.2%** (from 399 to 75) while returning the exact same optimal move and score as traditional Minimax.
+- **Evaluator Speed:** `Open Threats` ran roughly **4x faster** than `Window Patterns` at Depth 3 (0.139s vs. 0.562s with Alpha-Beta) by evaluating maximal runs once instead of scanning overlapping 5-cell windows.
 
-This project is original group work. All sources, libraries, and tools used, including any AI assistance, are acknowledged, and every team member can explain and defend the submitted work.
+---
+
+## Team Members &amp; Responsibilities
+
+
+| Member                | Role &amp; Primary Module                                                                               |
+| :--------------------- | :------------------------------------------------------------------------------------------------------- |
+| **Manar Mekkawi**     | Game Logic, Board Model, Standard/Exact Five Rules &amp; Candidate Generation (`gomoku/model.py`)       |
+| **Hadeer Anwar**      | Traditional Minimax Search &amp; Window Patterns Heuristic (`gomoku/search.py`, `gomoku/evaluation.py`) |
+| **Noor Karam allah**  | Alpha-Beta Pruning, Tactical Move Ordering &amp; Search Statistics (`gomoku/search.py`)                 |
+| **Mostafa Mohamed**   | Open Threats Heuristic &amp; Evaluator Selection Interface (`gomoku/evaluation.py`)                     |
+| **Yasmin Abdelhalim** | Tkinter GUI, Multithreaded Search, Comparison Dialog &amp; Undo/Restart (`gomoku/app.py`, `main.py`)    |
+| **Nourhan Sabry**     | Automated Unit/UI Testing, Benchmarking, UML/Flowchart Diagrams &amp; Report (`tests/`, `docs/`)        |
+
+

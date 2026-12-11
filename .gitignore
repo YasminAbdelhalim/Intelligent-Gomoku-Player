@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+docs/report-page-*.png
+docs/report-montage.png
+docs/final-report-*.png
+docs/final-report-montage.png
+docs/app-smoke.stdout.txt
+docs/app-smoke.stderr.txt
