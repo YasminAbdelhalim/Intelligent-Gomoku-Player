@@ -7,9 +7,9 @@ from .model import Board, BLACK, WHITE
 from .evaluation import HEURISTIC_OPTIONS
 from .search import MinimaxAI, SearchCancelled
 
-BG = "#101820"
-PANEL = "#1b2a34"
-GOLD = "#d4aa62"
+BG = "#202021"
+PANEL = "#000000"
+GOLD = "#997C46"
 
 
 class GomokuApp:
@@ -35,6 +35,7 @@ class GomokuApp:
         self._active_ai_cancel = None
         self._comparison_cancel = None
         self._comparison_busy = False
+        self.result_text = None
         self._build_ui()
         self._new_game()
 
@@ -74,7 +75,7 @@ class GomokuApp:
         self._button(actions, "Restart", self._new_game).pack(side="right", padx=3)
         self.status = tk.Label(self.root, textvariable=self.status_var, bg=BG, fg="#e9e4d8", font=("Segoe UI", 11, "bold"), anchor="w", padx=20, pady=7)
         self.status.pack(fill="x")
-        self.canvas = tk.Canvas(self.root, bg="#c99a5b", highlightthickness=0)
+        self.canvas = tk.Canvas(self.root, bg=BG, highlightthickness=0)
         self.canvas.pack(fill="both", expand=True, padx=20, pady=(0, 8))
         self.canvas.bind("<Button-1>", self._click)
         self.canvas.bind("<Configure>", lambda _e: self._draw())
@@ -88,8 +89,10 @@ class GomokuApp:
     @staticmethod
     def _button(parent, text, command, accent=False):
         return tk.Button(parent, text=text, command=command, relief="flat", padx=11, pady=5,
-                         bg=GOLD if accent else "#30434d", fg="#16212a" if accent else "#e7edef",
-                         activebackground="#e3bb77", font=("Segoe UI", 9, "bold"), cursor="hand2")
+                         bg=GOLD if accent else "#000000", fg="#000000" if accent else "#e7edef",
+                         activebackground="#b8975a" if accent else "#3a3a3a",
+                         activeforeground="#000000" if accent else "#ffffff",
+                         font=("Segoe UI", 9, "bold"), cursor="hand2")
 
     def _new_game(self):
         try:
@@ -108,6 +111,7 @@ class GomokuApp:
         self._cancel_comparison()
         self.compare_button.configure(state="normal")
         self.board = new_board
+        self.result_text = None
         self.history = []
         self.human_turn = True
         self.game_over = False
@@ -143,7 +147,10 @@ class GomokuApp:
         self.canvas.delete("all")
         n = self.board.size
         ox, oy, step = self._geometry()
-        self.canvas.configure(bg="#c99a5b")
+        self.canvas.configure(bg=BG)
+        pad = step * 0.8
+        end = (n - 1) * step
+        self.canvas.create_rectangle(ox - pad, oy - pad, ox + end + pad, oy + end + pad, fill="#c99a5b", outline="")
         for i in range(n):
             x, y = ox + i * step, oy + i * step
             self.canvas.create_line(ox, y, ox + (n - 1) * step, y, fill="#62462d", width=1)
@@ -154,9 +161,15 @@ class GomokuApp:
                 piece = self.board.cells[r][c]
                 if piece:
                     x, y = ox + c * step, oy + r * step
-                    fill = "#172027" if piece == BLACK else "#f3eee3"
-                    outline = "#091014" if piece == BLACK else "#9f998e"
+                    fill = "#000000" if piece == BLACK else "#f3eee3"
+                    outline = "#000000" if piece == BLACK else "#9f998e"
                     self.canvas.create_oval(x-radius, y-radius, x+radius, y+radius, fill=fill, outline=outline, width=1)
+        if self.result_text:
+            cx, cy = self.canvas.winfo_width() / 2, self.canvas.winfo_height() / 2
+            text = self.canvas.create_text(cx, cy, text=self.result_text, fill="#f3f0e8", font=("Segoe UI", 26, "bold"))
+            x1, y1, x2, y2 = self.canvas.bbox(text)
+            box = self.canvas.create_rectangle(x1 - 24, y1 - 14, x2 + 24, y2 + 14, fill=BG, outline=GOLD, width=3)
+            self.canvas.tag_lower(box, text)
 
     def _click(self, event):
         if self.game_over or self.ai_busy or not self.human_turn:
@@ -289,10 +302,14 @@ class GomokuApp:
             self.game_over = True
             self.compare_button.configure(state="disabled")
             self._update_status("You win!" if player == BLACK else "AI wins!")
+            self.result_text = "You win!" if player == BLACK else "AI wins!"
+            self._draw()
         elif self.board.is_draw():
             self.game_over = True
             self.compare_button.configure(state="disabled")
             self._update_status("Draw - board is full")
+            self.result_text = "Draw - board is full"
+            self._draw()
 
     def _undo(self):
         if self.ai_busy or not self.history:
@@ -305,6 +322,7 @@ class GomokuApp:
             r, c, _p = self.history.pop()
             self.board.remove(r, c)
         self.game_over = False
+        self.result_text = None
         # Black is next after a whole-turn undo or after removing a winning
         # Black move. Keep the invariant explicit if history is ever extended.
         while len(self.history) % 2:
