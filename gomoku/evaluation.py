@@ -1,4 +1,3 @@
-"""Named, independently selectable Gomoku position evaluators."""
 from .model import BLACK, WHITE, EMPTY, DIRECTIONS
 
 WIN_SCORE = 10_000_000
@@ -8,7 +7,6 @@ PATTERN_WEIGHTS = {5: 1_000_000, 4: 18_000, 3: 900, 2: 45, 1: 3}
 def _score_player(board, player: int) -> int:
     score = 0
     n = board.size
-    # Evaluate each length-five window. A blocked window cannot become a line.
     for dr, dc in DIRECTIONS:
         for r in range(n):
             for c in range(n):
@@ -22,7 +20,6 @@ def _score_player(board, player: int) -> int:
                     opp += v == (WHITE if player == BLACK else BLACK)
                 if opp == 0 and own:
                     score += PATTERN_WEIGHTS[own]
-    # Open-ended four/three patterns receive a modest bonus via adjacent pairs.
     for r in range(n):
         for c in range(n):
             if board.cells[r][c] != player:
@@ -35,22 +32,17 @@ def _score_player(board, player: int) -> int:
 
 
 def evaluate(board, perspective: int) -> int:
-    """Window-pattern heuristic used by the original project.
-
-    Each five-cell window scores uncontested stones; opponent potential is
-    subtracted with a defensive multiplier. Keep this function as the default
-    public API for existing callers.
-    """
+    
     winner = board.winner()
     if winner:
         return WIN_SCORE if winner == perspective else -WIN_SCORE
     opponent = WHITE if perspective == BLACK else BLACK
-    # Threat awareness: opponent patterns count almost as strongly as our own.
+
+    # Threat awareness
     return _score_player(board, perspective) - int(_score_player(board, opponent) * 1.12)
 
 
 def _score_open_runs(board, player: int) -> int:
-    """Score maximal contiguous runs by length and number of open ends."""
     n = board.size
     weights = {
         1: (1, 2, 4),
@@ -78,8 +70,6 @@ def _score_open_runs(board, player: int) -> int:
                     cc += dc
 
                 if length >= 5:
-                    # Terminal wins are handled by evaluate_open_threats.
-                    # Exact Five overlines do not count as a winning pattern.
                     continue
 
                 open_ends = 0
@@ -92,13 +82,7 @@ def _score_open_runs(board, player: int) -> int:
 
 
 def evaluate_open_threats(board, perspective: int) -> int:
-    """Open-run heuristic: value contiguous lines by length and open ends.
-
-    Unlike :func:`evaluate`, which sums all uncontested five-cell windows,
-    this evaluator scores each maximal contiguous run once and distinguishes
-    blocked, one-ended, and two-ended threats. Opponent threats are weighted
-    defensively. It is available for independent speed/quality comparisons.
-    """
+    
     winner = board.winner()
     if winner:
         return WIN_SCORE if winner == perspective else -WIN_SCORE
@@ -116,7 +100,6 @@ HEURISTICS = {
 
 
 def get_evaluator(name: str):
-    """Return a named evaluator, raising ValueError for unknown names."""
     try:
         return HEURISTICS[name]
     except KeyError as exc:

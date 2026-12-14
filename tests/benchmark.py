@@ -1,4 +1,3 @@
-"""Compare Minimax, alpha-beta, and both evaluators on fixed positions."""
 from pathlib import Path
 import sys
 

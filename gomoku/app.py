@@ -1,4 +1,3 @@
-"""Tkinter interface for human-versus-AI Gomoku."""
 from __future__ import annotations
 import threading
 import tkinter as tk
@@ -101,8 +100,7 @@ class GomokuApp:
         except (ValueError, TypeError):
             messagebox.showerror("Invalid board size", "Choose a size of at least 5.")
             return
-        # Search runs on a snapshot, but invalidate its callback and stop work
-        # before replacing the live position or changing board dimensions.
+
         self._search_generation += 1
         self._position_generation += 1
         if self._active_ai_cancel is not None:
@@ -315,16 +313,14 @@ class GomokuApp:
         if self.ai_busy or not self.history:
             return
         self._cancel_comparison()
-        # Normally undo a complete human/AI pair. A human win (or a draw
-        # completed by Black) has no AI reply, so undo only that final move.
+        
         remove_count = 1 if self.game_over and self.history[-1][2] == BLACK else min(2, len(self.history))
         for _ in range(remove_count):
             r, c, _p = self.history.pop()
             self.board.remove(r, c)
         self.game_over = False
         self.result_text = None
-        # Black is next after a whole-turn undo or after removing a winning
-        # Black move. Keep the invariant explicit if history is ever extended.
+       
         while len(self.history) % 2:
             r, c, _p = self.history.pop()
             self.board.remove(r, c)

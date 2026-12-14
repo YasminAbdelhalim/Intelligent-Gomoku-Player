@@ -1,4 +1,3 @@
-"""Traditional Minimax with optional alpha-beta pruning and tactical move ordering."""
 from __future__ import annotations
 from dataclasses import dataclass
 from time import perf_counter
@@ -79,7 +78,7 @@ class MinimaxAI:
             block_win = board.is_win_at(r, c, opponent)
             opp_score = self.evaluator(board, opponent)
             board.remove(r, c)
-            # Immediate win, mandatory block, then combined tactical potential.
+
             tactical = (WIN_SCORE * 2 if own_win else 0) + (WIN_SCORE if block_win else 0)
             scored.append((tactical + own_score + int(opp_score * 0.9), r, c))
         scored.sort(reverse=True)
